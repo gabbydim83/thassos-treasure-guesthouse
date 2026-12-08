@@ -2,3 +2,40 @@
 @media(max-width:1000px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.toolbar{flex-direction:column;align-items:stretch}.quickActions{justify-content:space-between}.quickActions>a,.quickActions>button{flex:1}.timelineGrid{grid-template-columns:102px repeat(var(--days),minmax(0,1fr))}.tlRoom{padding:10px 7px}.calendarControls>span{min-width:160px}}
 @media(max-width:640px){.topline{height:57px;padding:0 15px}.brandMark{font-size:22px}.brandText{font-size:10px}.brandText small{font-size:8px}.topTrailing{font-size:8px}.shell{padding:23px 11px 102px}.appHead{display:block}.appHead h1{font-size:33px}.appHead .sub{font-size:11px}.headActions{justify-content:flex-start;margin-top:14px}.headActions .plain{font-size:11px;padding:8px}.metrics{gap:7px;margin:20px 0}.metric{padding:12px 11px;border-radius:11px}.metric>span{font-size:10px}.metric b{font-size:29px;margin:5px 0}.metric small{font-size:9px;min-height:24px}.toolbar{margin:13px 0}.toolbar .tabs{display:none}.quickActions{gap:7px}.quickActions a,.quickActions button{font-size:10px;padding:11px 6px;min-height:42px;text-align:center}.panel{padding:14px 9px;border-radius:13px}.calendarHeading h2{font-size:22px}.calendarHeading p:not(.eyebrow){font-size:10px}.seasonNav{display:flex;flex-direction:column;gap:4px;align-items:start;font-size:10px}.seasonNav select{font-size:12px;padding:7px}.calendarControls{gap:5px;margin:15px 0 12px}.calendarControls>span{min-width:125px;font-size:11px}.iconBtn{height:34px;width:34px;font-size:22px}.goto{width:100%;margin:7px 0 0;justify-content:space-between}.goto input{flex:1;max-width:180px;min-height:34px;padding:5px;font-size:12px}.tinyBtn{font-size:10px;min-height:34px;padding:7px}.legend{gap:7px;font-size:9px}.legend .legendHint{width:100%;margin:2px 0 0}.timelineGrid{grid-template-columns:74px repeat(var(--days),minmax(0,1fr))}.tlCorner{padding:7px 5px}.tlRoom{height:51px;padding:6px 5px}.tlRoom b{font-size:10px}.tlRoom small{font-size:8px}.tlHead{height:48px;font-size:8px}.tlHead span{font-size:11px}.tlCell{height:51px}.tlCell.busy.first strong,.tlCell.legacy.first strong{font-size:9px;padding:2px 3px}.timelineFoot{font-size:9px}.calendarInfo{font-size:11px;padding:10px;margin-top:10px}.recordsHeading{display:block}.searchLabel{display:block;margin-top:15px;min-width:0}.record{padding:12px 10px}.record h3{font-size:12px}.record .muted{font-size:10px}.recordSide button{font-size:10px;padding:7px 8px}.filter{font-size:10px;padding:8px 10px}.mobileNav{display:grid;grid-template-columns:1fr 1fr 1fr;position:fixed;bottom:0;left:0;right:0;z-index:20;background:#fff;border-top:1px solid #d7e5df;box-shadow:0 -4px 25px #0f353316;padding-bottom:env(safe-area-inset-bottom)}.mobileNav button,.mobileNav a{min-height:64px;border:0;background:transparent;text-align:center;color:#789088;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:3px;font-size:10px;font-weight:850}.mobileNav b{font-size:20px}.mobileNav .active{color:#17665b}.dialog{padding:18px 14px}.formGrid{gap:6px}.roomPicker{grid-template-columns:repeat(4,1fr)}}
 @media(max-width:365px){.topTrailing{display:none}.calendarHeading h2{font-size:20px}.tlCell.busy.first strong{max-width:72px}.gateCard{padding:26px 19px}}
+
+/* Calendar V2: higher contrast and clear split-day markers.
+   Data still uses half-open [check-in, check-out) night occupancy. */
+:root { --calendar-booked:#087654; --calendar-departing:#40b992; --calendar-free:#ffffff; }
+.timelineGrid { grid-template-columns:116px repeat(var(--days),minmax(0,1fr)); }
+.tlHead { font-size:9px; }
+.tlHead span { font-size:12px; }
+.tlCell.busy, .tlCell.legacy { background:var(--calendar-booked); }
+.tlCell.busy:not(.arrival) { box-shadow:inset 0 0 0 1px #075e46; }
+/* Arrival: white upper-left half, paid/occupied lower-right half. */
+.tlCell.arrival:not(.turn) { background:linear-gradient(135deg,#fff 0%,#fff 48%,var(--calendar-booked) 50%,var(--calendar-booked) 100%); }
+/* Departure: paid/occupied upper-left half, white lower-right half.
+   The departure NIGHT is available for a new check-in. */
+.tlCell.turn:not(.arrival) { background:linear-gradient(135deg,var(--calendar-booked) 0%,var(--calendar-booked) 48%,#fff 50%,#fff 100%); }
+/* Same-day checkout and checkin: two distinct confirmed stays separated by a white diagonal. */
+.tlCell.turn.arrival { background:linear-gradient(135deg,var(--calendar-departing) 0%,var(--calendar-departing) 46%,#fff 48%,#fff 52%,var(--calendar-booked) 54%,var(--calendar-booked) 100%); }
+.tlCell.turn:before,.tlCell.arrival:after { display:none; }
+.tlCell.busy.first strong { position:absolute;bottom:2px;right:2px;left:auto;top:auto;max-width:calc(100% - 4px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#f5fff8;color:#07563d;border:1px solid #d5f1e4;font-size:8px;line-height:1.2;padding:1px 2px;border-radius:3px;box-shadow:none; }
+.tlCell.hasText { overflow:hidden; }
+.tlCell.today { outline:2px solid #dba54c;outline-offset:-2px; }
+.status.legacy_paid { background:#d5f1e3;color:#076447; }
+.swatch { width:17px;height:17px;flex-shrink:0;border-color:#b4d2c3; }
+.swatch.occupied { background:var(--calendar-booked); }
+.swatch.free { background:#fff; }
+.swatch.arrival { background:linear-gradient(135deg,#fff 0%,#fff 48%,var(--calendar-booked) 50%,var(--calendar-booked) 100%); }
+.swatch.checkout { background:linear-gradient(135deg,var(--calendar-booked) 0%,var(--calendar-booked) 48%,#fff 50%,#fff 100%); }
+.swatch.turnover { background:linear-gradient(135deg,var(--calendar-departing) 0%,var(--calendar-departing) 46%,#fff 48%,#fff 52%,var(--calendar-booked) 54%,var(--calendar-booked) 100%); }
+.legend { gap:12px;row-gap:8px; }
+.legendHint { font-size:10px; }
+@media (max-width:1000px) { .timelineGrid { grid-template-columns:95px repeat(var(--days),minmax(0,1fr)); } }
+@media (max-width:640px) {
+ .timelineGrid { grid-template-columns:70px repeat(var(--days),minmax(0,1fr)); }
+ .tlHead { font-size:8px; }
+ .tlCell.busy.first strong { max-width:calc(100% - 2px);right:1px;font-size:7px; }
+ .swatch { width:14px;height:14px; }
+ .legendHint { width:100%;margin:2px 0 0;font-size:9px; }
+}

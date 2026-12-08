@@ -10,7 +10,7 @@ const fmt=d=>new Intl.DateTimeFormat('en-GB',{day:'numeric',month:'short',year:'
 const euro=x=>x==null?'Not recorded':new Intl.NumberFormat('en-IE',{style:'currency',currency:'EUR'}).format(x);
 const safe=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const paid=b=>['deposit','full','legacy_paid'].includes(b.status);
-const statusLabel={pending:'Awaiting payment',deposit:'Deposit received',full:'Paid in full',legacy_paid:'Previously paid (imported)',cancelled:'Cancelled'};
+const statusLabel={pending:'Awaiting payment',deposit:'Deposit received',full:'Paid in full',legacy_paid:'Confirmed · previously paid',cancelled:'Cancelled'};
 const roomLabel=n=>Number(n)<=4?'Ground · Room '+n:'Upper · Room '+n;
 const roomsLabel=b=>b.rooms?.join(', ')||'—';
 const tabSwitch=name=>{state.panel=name;document.querySelectorAll('.panel').forEach(p=>p.classList.toggle('active',p.id===name));document.querySelectorAll('[data-panel]').forEach(x=>{let yes=x.dataset.panel===name;x.classList.toggle('active',yes);if(x.getAttribute('role')==='tab')x.setAttribute('aria-selected',String(yes))});if(name==='recordsPanel')renderRecords()};
@@ -51,7 +51,7 @@ function renderMetrics(){const today=athensDay();const nextWeek=addDays(today,7)
  $('countOccupied').innerHTML=Array.from({length:8},(_,i)=>i+1).filter(room=>state.records.some(b=>nightOccupied(b,today,room))).length+' <em>/ 8</em>';
 }
 const maxStart=year=>addDays(year+'-10-30',1-viewDays());
-function viewDays(){return window.innerWidth<=640?11:window.innerWidth<=980?13:15}
+function viewDays(){return window.innerWidth<=640?11:window.innerWidth<=980?14:20}
 function shiftDays(n){const lower=state.year+'-05-01';const upper=maxStart(state.year);let date=addDays(state.start,n);state.start=date<lower?lower:date>upper?upper:date;renderCalendar()}
 function setWindow(d){const lower=state.year+'-05-01',upper=maxStart(state.year);state.start=d<lower?lower:d>upper?upper:d;renderCalendar()}
 function cellClick(day,room){
@@ -80,8 +80,13 @@ function renderCalendar(){if(state.start>maxStart(state.year))state.start=maxSta
  for(let room=1;room<=8;room++){
   put('tlRoom'+(room>4?' upper':''),'<b>Room '+room+'</b><small>'+(room>4?'Upper floor':'Ground floor')+'</small>');
   for(const d of days){const b=state.records.find(x=>nightOccupied(x,d,room));const out=state.records.find(x=>paid(x)&&x.rooms.includes(room)&&x.check_out===d);
-   const first=b&&b.check_in===d;const klass=['tlCell',b?'busy':'free',b?.status==='legacy_paid'?'legacy':'',b&&first?'first hasText':'',out?'turn':'',first?'arrival':'',d===today?'today':''].filter(Boolean).join(' ');
-   const cell=document.createElement('button');cell.type='button';cell.className=klass;cell.setAttribute('aria-label',`Room ${room}, ${fmt(d)}: ${b?'occupied by '+b.guest_first+' '+b.guest_last:'available'}${out?', checkout today':''}`);
+   // Each column is the NIGHT starting on this date; departure releases tonight.
+   // A check-out and a new check-in may legitimately share the same calendar date.
+   const first=Boolean(b&&b.check_in===d);const turnover=Boolean(out);
+   const klass=['tlCell',b?'busy':'free',first?'arrival':'',turnover?'turn':'',first?'first hasText':'',d===today?'today':''].filter(Boolean).join(' ');
+   const cell=document.createElement('button');cell.type='button';cell.className=klass;
+   const details=[`Room ${room}`,fmt(d),b?'Occupied tonight: '+b.guest_first+' '+b.guest_last:'Night available',out?'Check-out: '+out.guest_first+' '+out.guest_last:'',first?'Check-in: '+b.guest_first+' '+b.guest_last:''].filter(Boolean).join(' · ');
+   cell.setAttribute('aria-label',details);cell.title=details;
    if(first){const t=document.createElement('strong');t.textContent=b.guest_last||b.guest_first;cell.append(t)}
    cell.onclick=()=>cellClick(d,room);g.append(cell);
   }
@@ -131,6 +136,8 @@ async function saveLegacy(e){e.preventDefault();$('legacyError').hidden=true;
  const f=$('legacyForm');const saveButton=$('saveLegacy');saveButton.disabled=true;const fd=new FormData(f);const rooms=fd.getAll('rooms').map(Number).sort((a,b)=>a-b);const a=fd.get('check_in'),b=fd.get('check_out'),status=fd.get('status');
  try{
   if(!validStay(a,b))throw Error('Check-out must be after check-in. The checkout day remains available.');
+  const stayLength=nights(a,b);
+  if(stayLength>60&&!confirm('This stay covers '+stayLength+' nights ('+a+' → '+b+'). Please check the YEARS in both dates. Save anyway?'))throw Error('Booking not saved. Please verify check-in and check-out years.');
   if(!rooms.length)throw Error('Select at least one of the eight rooms.');
   const overlapping=state.records.filter(r=>paid(r)&&overlaps(a,b,r.check_in,r.check_out)&&rooms.some(n=>r.rooms.includes(n)));
   if(status==='legacy_paid'&&!fd.get('verified'))throw Error('Verify that the payment was received before blocking these rooms.');
